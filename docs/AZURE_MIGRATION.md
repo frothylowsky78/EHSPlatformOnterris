@@ -15,7 +15,7 @@ port is a swap, not a rewrite.
 | Relational data | Supabase Postgres | **Azure Database for PostgreSQL — Flexible Server** | **1:1** — same `0001_core_schema.sql` |
 | Row Level Security | Postgres RLS | Postgres RLS (identical) | **1:1** |
 | Tenant/role predicate | `auth.uid()` (Supabase) | function reading the JWT `sub` claim | **small** — one helper (below) |
-| Authentication | Supabase Auth (GoTrue) | **Microsoft Entra ID** | **the main port** |
+| Authentication | (POC option) | **Onterris IDP via Keycloak (OIDC)** | **constant if used in POC too** |
 | Data access API | PostgREST + `@supabase/supabase-js` | **Node** (Next route handlers/server actions over the `pg` driver) | **mostly reuse** |
 | File storage | Supabase Storage | **Azure Blob Storage** | small (Phase 2 feature) |
 | Web hosting | Vercel | **Azure App Service or Container Apps** (Node/Next) | Next.js runs on Azure |
@@ -39,48 +39,62 @@ port is a swap, not a rewrite.
   the dashboard.
 - **The grounded-advisor design** — it's a SQL query over a citations table.
 
-## Seam 1 — `auth.uid()` in RLS (small)
+## Authentication — Onterris IDP via Keycloak (OIDC)
 
-The RLS policies call `app.current_org_id()` / `app.has_role()`, which call
-`auth.uid()`. On Supabase that returns the JWT `sub`. On Azure, the app passes
-the authenticated user's id to Postgres per request and `auth.uid()` reads it:
+Production auth is the **Onterris IDP fronted by Keycloak**, a standards-based
+OIDC provider. Two things follow from that:
+
+1. **It's the same in the POC if we want it to be.** Keycloak speaks OIDC, so a
+   Next.js app integrates it the same way whether it runs on Vercel or Azure
+   (Auth.js / NextAuth v5 with the Keycloak provider, or `openid-client`). Point
+   the POC at the Onterris Keycloak realm and auth is *constant* across
+   environments — there is no auth to "port," only hosting and the DB driver.
+2. **Identity flows straight into RLS.** Keycloak issues a JWT whose `sub` is the
+   user's stable id. The app validates the token, then per request sets that id
+   as a Postgres session variable; `auth.uid()` reads it. This is precisely the
+   pattern already proven in `supabase/_local/00_shim.sql`:
 
 ```sql
--- Azure replacement (set 'app.user_id' from your API on each connection/txn):
+-- Production auth.uid() with Keycloak: read the id the app set from the
+-- validated OIDC 'sub' claim on each request/transaction.
 create schema if not exists auth;
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('app.user_id', true), '')::uuid;
 $$;
 ```
 
-The app sets it once per request: `set_config('app.user_id', <user id>, true)`.
-Everything above `auth.uid()` — every policy and helper — is unchanged. This is
-exactly the pattern `supabase/_local/00_shim.sql` already uses to test RLS
-without Supabase, so the mechanism is proven.
+The app sets it once per request: `set_config('app.user_id', <keycloak sub>, true)`.
+Every RLS policy and helper above `auth.uid()` is unchanged.
 
-## Seam 2 — auth + data access (the real work)
+> **Schema note for Keycloak.** In the current POC schema `profiles.id`
+> references `auth.users(id)` (Supabase's user table). Under Keycloak there is no
+> such table — `profiles.id` becomes a plain `uuid` holding the Keycloak `sub`,
+> and that one foreign key is dropped. A `profile` row is created/updated on
+> first login (JIT provisioning) from the token's claims. Everything else in the
+> schema is untouched. Keycloak `sub` is a UUID by default, so the column type
+> stays `uuid`.
 
-These are deliberately isolated in the POC; keep them that way:
+## Data access
 
-- **Auth** lives in `web/src/lib/supabase/` (`server.ts`, `client.ts`,
-  `middleware.ts`) plus the sign-in/out server actions. Swapping to Entra ID
-  (via `@azure/msal-node` or NextAuth's Entra provider) touches these files and
-  the login route — not the pages.
-- **Data access** goes through the Supabase client inside Server Components and
-  server actions. To keep the port contained, **do not** sprinkle
-  `supabase.from(...)` across new components as the app grows — route reads/
-  writes through a thin data-access module so there's a single place to swap the
-  Supabase client for the `pg` driver on Azure. Because both sides are Node/
-  TypeScript, that module's function signatures stay the same; only their
-  implementation changes.
+Data access goes through a Node/TypeScript layer. To keep the Azure move a swap
+rather than a rewrite, **do not** sprinkle data calls across UI components —
+route reads/writes through a thin data-access module (`lib/`) and server
+actions, so there is a single place to swap the Supabase client for the `pg`
+driver on Azure. Because both sides are Node/TypeScript, that module's function
+signatures stay the same; only their implementation changes. When auth is
+Keycloak (not Supabase Auth), the natural data path is the `pg` driver with the
+per-request `app.user_id` set from the validated `sub` — the same on Vercel and
+Azure.
 
 ## Rule for the POC to stay portable
 
 1. Keep business logic in Postgres (RLS, triggers, constraints) — it moves with
    the database, not the vendor.
-2. Keep auth and data-access calls **contained** in `lib/` and server actions,
-   never inline in UI components.
-3. Treat `auth.uid()` as the single identity seam.
+2. Authenticate against the Onterris Keycloak realm via OIDC, and set
+   `app.user_id` from the validated `sub` for RLS.
+3. Keep data-access calls **contained** in `lib/` and server actions, never
+   inline in UI components.
+4. Treat `auth.uid()` as the single identity seam.
 
 Follow those three and the Azure port is: stand up Flexible Server, apply the
 same migration, swap the `auth.uid()` source, replace the auth provider, and
