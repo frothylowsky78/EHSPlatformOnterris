@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { signIn } from "./actions";
+import { Logo } from "@/components/Logo";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(signIn, null);
@@ -10,8 +11,9 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
       <div className="card w-full max-w-sm p-8">
         <div className="mb-6">
-          <h1 className="text-xl font-semibold text-slate-900">
-            Onterris EHS Platform
+          <Logo variant="positive" width={150} />
+          <h1 className="mt-4 text-base font-semibold text-slate-900">
+            EHS Platform
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Sign in to your EHS workspace.
@@ -61,6 +63,9 @@ export default function LoginPage() {
         <p className="mt-6 text-xs text-slate-400">
           Demo credentials are printed by <code>npm run seed</code> (see
           docs/HANDOFF.md).
+        </p>
+        <p className="mt-4 border-t border-slate-100 pt-3 text-xs font-medium text-dot-600">
+          For Planet &amp; Progress
         </p>
       </div>
     </main>

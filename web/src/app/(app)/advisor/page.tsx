@@ -61,7 +61,7 @@ export default function AdvisorPage() {
             {result.citations.map((c) => (
               <div key={c.id} className="card p-4">
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs text-white">
+                  <span className="rounded bg-navy-800 px-2 py-0.5 font-mono text-xs text-white">
                     {c.code}
                   </span>
                   <span className="text-xs font-medium text-slate-500">

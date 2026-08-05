@@ -24,7 +24,7 @@ export function Nav() {
             className={
               "rounded-md px-3 py-2 text-sm font-medium " +
               (active
-                ? "bg-slate-900 text-white"
+                ? "bg-navy-800 text-white"
                 : "text-slate-600 hover:bg-slate-100")
             }
           >
