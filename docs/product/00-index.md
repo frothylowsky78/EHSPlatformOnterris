@@ -49,13 +49,21 @@ prioritize them individually.
 
 ## Domain map
 
-| # | Domain | Focus | Lead personas |
+Spec scale: **45 modules/capabilities, ~310 user stories** across five domains.
+
+| # | Domain | Modules · Stories | Lead personas |
 |---|---|---|---|
-| 02 | Incident & Safety Operations | Report → investigate → correct → prevent; recordkeeping; emergency response | Frontline Worker, Supervisor, Site EHS Manager |
-| 03 | Risk & Compliance | Risk assessment, permits/LOTO, MOC, audits/inspections, regulatory register | Supervisor, Site EHS Manager, Auditor, Legal |
-| 04 | Occupational Health & Workforce | Medical surveillance, industrial hygiene, ergonomics, training, PPE, chemicals, contractors | Clinician, Industrial Hygienist, Frontline Worker |
-| 05 | Environment & Sustainability/ESG | GHG/energy/water/waste, permits, ESG disclosure, supplier data | Environmental Manager, ESG Lead, Executive, Auditor |
-| 06 | Platform & Cross-Cutting | Identity/RLS, workflow engine, mobile/offline, analytics, documents, AI, integrations, assets | System Admin, Data Analyst, all |
+| 02 | [Incident & Safety Operations](modules-01-incident-safety-ops.md) | 8 · 57 | Frontline Worker, Supervisor, Site EHS Manager |
+| 03 | [Risk & Compliance](modules-02-risk-compliance.md) | 8 · 49 | Supervisor, Site EHS Manager, Auditor, Legal |
+| 04 | [Occupational Health & Workforce](modules-03-occhealth-workforce.md) | 9 · 52 | Clinician, Industrial Hygienist, Frontline Worker |
+| 05 | [Environment & Sustainability/ESG](modules-04-environment-esg.md) | 9 · 68 | Environmental Manager, ESG Lead, Executive, Auditor |
+| 06 | [Platform & Cross-Cutting](modules-05-platform-crosscutting.md) | 11 · 84 | System Admin, Data Analyst, all |
+
+The **[99 — Provocations & Roadmap](99-provocations-and-roadmap.md)** capstone is
+the most important read: five independent domain passes converged on **seven
+shared platform primitives** (build-once foundations) and collided on the same
+**twelve cross-domain tensions** — which together define what Onterris actually
+is and the order to build it in.
 
 ## What this is NOT (yet)
 
