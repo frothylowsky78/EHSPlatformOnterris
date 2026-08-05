@@ -15,11 +15,19 @@ port is a swap, not a rewrite.
 | Relational data | Supabase Postgres | **Azure Database for PostgreSQL — Flexible Server** | **1:1** — same `0001_core_schema.sql` |
 | Row Level Security | Postgres RLS | Postgres RLS (identical) | **1:1** |
 | Tenant/role predicate | `auth.uid()` (Supabase) | function reading the JWT `sub` claim | **small** — one helper (below) |
-| Authentication | Supabase Auth (GoTrue) | **Microsoft Entra ID** or ASP.NET Identity | **the main port** |
-| Data access API | PostgREST + `@supabase/supabase-js` | your API layer (Next route handlers, or a .NET/Node service) | **contained** |
+| Authentication | Supabase Auth (GoTrue) | **Microsoft Entra ID** | **the main port** |
+| Data access API | PostgREST + `@supabase/supabase-js` | **Node** (Next route handlers/server actions over the `pg` driver) | **mostly reuse** |
 | File storage | Supabase Storage | **Azure Blob Storage** | small (Phase 2 feature) |
-| Web hosting | Vercel | **Azure App Service / Container Apps / Static Web Apps** | Next.js runs on Azure |
+| Web hosting | Vercel | **Azure App Service or Container Apps** (Node/Next) | Next.js runs on Azure |
 | CI/CD | GitHub Actions (`.github/workflows/ci.yml`) | **same GitHub Actions**, add deploy job | reuse |
+
+> **Stack decision: Node end to end.** The production API layer is Node/
+> TypeScript — same language as the POC. This is the important consequence: the
+> data-access layer written for the POC **carries over** rather than being
+> rewritten in another language. The port swaps the Supabase client for the
+> `pg` driver (or a thin repository over it) behind the same TypeScript
+> functions, and swaps the auth provider — it does not re-implement the data
+> layer.
 
 ## What ports with zero change
 
@@ -62,7 +70,9 @@ These are deliberately isolated in the POC; keep them that way:
   server actions. To keep the port contained, **do not** sprinkle
   `supabase.from(...)` across new components as the app grows — route reads/
   writes through a thin data-access module so there's a single place to swap the
-  client for Azure API calls or a Postgres driver (`pg`, or a .NET data layer).
+  Supabase client for the `pg` driver on Azure. Because both sides are Node/
+  TypeScript, that module's function signatures stay the same; only their
+  implementation changes.
 
 ## Rule for the POC to stay portable
 
