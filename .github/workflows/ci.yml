@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Verify the database schema and — most importantly — the RLS policies, by
+  # applying them to a real Postgres and running the assertion suite. This is
+  # the same verification that must pass whether the backend is Supabase (POC)
+  # or Azure Database for PostgreSQL (production): the SQL is identical.
+  # ---------------------------------------------------------------------------
+  database:
+    name: Database schema + RLS
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: ehs
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create database
+        run: psql -d postgres -c "create database ehs;"
+      - name: Apply local shim (stands in for Supabase auth)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/_local/00_shim.sql
+      - name: Apply migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/0001_core_schema.sql
+      - name: Load reference seed
+        run: psql -v ON_ERROR_STOP=1 -f supabase/seed.sql
+      - name: Load test seed
+        run: psql -v ON_ERROR_STOP=1 -f supabase/_local/10_seed_test.sql
+      - name: Run RLS assertion suite
+        run: psql -v ON_ERROR_STOP=1 -f supabase/_local/20_rls_tests.sql
+
+  # ---------------------------------------------------------------------------
+  # Type-check and production-build the web app. Env vars are read lazily at
+  # request time, so the build needs no live backend — placeholders suffice.
+  # ---------------------------------------------------------------------------
+  web:
+    name: Web app typecheck + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
