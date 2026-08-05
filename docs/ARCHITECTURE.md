@@ -68,6 +68,14 @@ application code means every query is a place to get it wrong. Enforcing it with
 Postgres RLS means it is one uniform rule the database guarantees — a bug in the
 app cannot leak data. See §5.
 
+**Deployment plan — POC on Supabase/Vercel, production on Azure.** The
+production build targets **Azure** (Azure Database for PostgreSQL + App Service/
+Container Apps) with **GitHub Actions** CI/CD. Because the foundation is plain
+Postgres, the schema, RLS, audit trail, and UI port with essentially no change;
+the only real seams are authentication and the data-access layer, both kept
+isolated in `web/src/lib/` for exactly this reason. The full mapping and the
+rules that keep the POC portable are in **[AZURE_MIGRATION.md](AZURE_MIGRATION.md)**.
+
 ---
 
 ## 4. Data model

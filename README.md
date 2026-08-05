@@ -15,6 +15,8 @@ prototype of the first vertical slice.
 - **[docs/AI_SAFETY.md](docs/AI_SAFETY.md)** — how the Compliance Advisor stays
   grounded: it retrieves verified regulatory citations, it never invents them.
 - **[docs/HANDOFF.md](docs/HANDOFF.md)** — how to run, verify, and extend it.
+- **[docs/AZURE_MIGRATION.md](docs/AZURE_MIGRATION.md)** — the POC → Azure port
+  path: what moves 1:1 and the two seams to keep contained.
 - **`supabase/`** — the database: schema, multi-tenant Row Level Security, an
   append-only audit trail, and automated RLS tests.
 - **`web/`** — a Next.js + Supabase app: dashboard, incident reporting,
